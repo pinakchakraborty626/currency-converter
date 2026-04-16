@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Currency Converter</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<style>
+body{
+    font-family: system-ui;
+    background: radial-gradient(circle at top, #0f172a, #000000 65%);
+    color: white;
+}
+
+/* Glass UI */
+.glass{
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(22px);
+    border: 1px solid rgba(255,255,255,0.08);
+    box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+}
+
+/* Input */
+input{
+    outline: none;
+    color: white;
+}
+
+/* Currency item */
+.currency-item{
+    transition: 0.2s;
+    border-radius: 14px;
+}
+.currency-item:hover{
+    background: linear-gradient(90deg, rgba(16,185,129,0.15), rgba(34,211,238,0.10));
+    transform: scale(1.01);
+}
+
+/* Text truncate fix */
+.truncate{
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* Glow result */
+#result{
+    text-shadow: 0 0 18px rgba(16,185,129,0.7);
+}
+
+/* Button hover */
+button{
+    transition: 0.25s;
+}
+button:hover{
+    transform: translateY(-2px);
+}
+</style>
+</head>
+
+<body class="flex justify-center items-center min-h-screen p-3">
+
+<div class="w-full max-w-md">
+
+<!-- HEADER -->
+<div class="flex justify-between items-center mb-5">
+    <h1 class="text-xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+        💱 Currency Pro
+    </h1>
+    <button onclick="loadRates()">🔄</button>
+</div>
+
+<!-- CARD -->
+<div class="glass p-4 rounded-2xl">
+
+<!-- FROM -->
+<div class="mb-4">
+    <p class="text-gray-400 text-sm mb-2">From</p>
+
+    <div class="flex items-center gap-2 bg-gray-900 p-3 rounded-xl">
+        <button onclick="openModal(true)" id="fromBtn" class="flex-1 text-left truncate">
+            বাংলাদেশ 🇧🇩 BDT
+        </button>
+
+        <input id="amount" type="number" value="1000" class="w-28 text-right bg-transparent text-lg">
+    </div>
+</div>
+
+<!-- TO -->
+<div class="mb-4">
+    <p class="text-gray-400 text-sm mb-2">To</p>
+
+    <div class="flex items-center gap-2 bg-gray-900 p-3 rounded-xl">
+        <button onclick="openModal(false)" id="toBtn" class="flex-1 text-left truncate">
+            যুক্তরাষ্ট্র 🇺🇸 USD
+        </button>
+
+        <div id="result" class="w-28 text-right text-lg text-green-400">0</div>
+    </div>
+</div>
+
+<!-- RATE -->
+<div class="text-center text-sm text-gray-400" id="rateText"></div>
+
+</div>
+</div>
+
+<!-- MODAL -->
+<div id="modal" class="hidden fixed inset-0 bg-black/80 p-3">
+
+<div class="bg-gray-900 rounded-xl max-w-md mx-auto p-3 flex flex-col h-[80vh]">
+
+<input id="search" placeholder="Search currency or country..."
+class="p-2 rounded bg-black mb-3">
+
+<div id="list" class="flex-1 overflow-y-auto space-y-2"></div>
+
+<button onclick="closeModal()" class="mt-2 bg-red-500 p-2 rounded">Close</button>
+
+</div>
+</div>
+
+<script>
+
+/* =======================
+   FULL CURRENCY DATA
+======================= */
+
+const currencyDetails = {
+    BDT:{name:"বাংলাদেশী টাকা",country:"বাংলাদেশ",flag:"🇧🇩"},
+    USD:{name:"US Dollar",country:"United States",flag:"🇺🇸"},
+    INR:{name:"Indian Rupee",country:"India",flag:"🇮🇳"},
+    PKR:{name:"Pakistani Rupee",country:"Pakistan",flag:"🇵🇰"},
+    LKR:{name:"Sri Lankan Rupee",country:"Sri Lanka",flag:"🇱🇰"},
+    SAR:{name:"Saudi Riyal",country:"Saudi Arabia",flag:"🇸🇦"},
+    AED:{name:"UAE Dirham",country:"UAE",flag:"🇦🇪"},
+    QAR:{name:"Qatari Riyal",country:"Qatar",flag:"🇶🇦"},
+    KWD:{name:"Kuwaiti Dinar",country:"Kuwait",flag:"🇰🇼"},
+    OMR:{name:"Omani Rial",country:"Oman",flag:"🇴🇲"},
+    EUR:{name:"Euro",country:"Europe",flag:"🇪🇺"},
+    GBP:{name:"British Pound",country:"UK",flag:"🇬🇧"},
+    CAD:{name:"Canadian Dollar",country:"Canada",flag:"🇨🇦"},
+    AUD:{name:"Australian Dollar",country:"Australia",flag:"🇦🇺"},
+    JPY:{name:"Japanese Yen",country:"Japan",flag:"🇯🇵"},
+    CNY:{name:"Chinese Yuan",country:"China",flag:"🇨🇳"}
+}
+
+let rates={}
+let from="BDT"
+let to="USD"
+let selectingFrom=true
+
+/* =======================
+   LOAD API
+======================= */
+
+async function loadRates(){
+    const res=await fetch("https://open.er-api.com/v6/latest/USD")
+    const data=await res.json()
+    rates=data.rates
+    renderList()
+    convert()
+}
+
+/* =======================
+   CONVERT LOGIC
+======================= */
+
+function convert(){
+    let amount=document.getElementById("amount").value||0
+
+    let usd=amount/rates[from]
+    let result=usd*rates[to]
+
+    document.getElementById("result").innerText=result.toFixed(2)
+
+    document.getElementById("rateText").innerText=
+    `1 ${from} = ${(rates[to]/rates[from]).toFixed(4)} ${to}`
+}
+
+document.getElementById("amount").oninput=convert
+
+/* =======================
+   MODAL
+======================= */
+
+function openModal(isFrom){
+    selectingFrom=isFrom
+    document.getElementById("modal").classList.remove("hidden")
+}
+
+function closeModal(){
+    document.getElementById("modal").classList.add("hidden")
+}
+
+/* =======================
+   LIST RENDER
+======================= */
+
+function renderList(){
+    let list=document.getElementById("list")
+    list.innerHTML=""
+
+    Object.keys(currencyDetails).forEach(code=>{
+        let c=currencyDetails[code]
+
+        let div=document.createElement("div")
+        div.className="currency-item p-3 cursor-pointer"
+
+        div.innerHTML=`
+        <div class="flex items-center gap-3">
+            <div class="text-2xl">${c.flag}</div>
+            <div class="flex-1 overflow-hidden">
+                <div class="font-semibold truncate">${code} - ${c.name}</div>
+                <div class="text-xs text-gray-400 truncate">${c.country}</div>
+            </div>
+        </div>`
+
+        div.onclick=()=>{
+            if(selectingFrom){
+                from=code
+                document.getElementById("fromBtn").innerText=
+                `${c.country} ${c.flag} ${code}`
+            }else{
+                to=code
+                document.getElementById("toBtn").innerText=
+                `${c.country} ${c.flag} ${code}`
+            }
+
+            closeModal()
+            convert()
+        }
+
+        list.appendChild(div)
+    })
+}
+
+/* =======================
+   SEARCH
+======================= */
+
+document.getElementById("search").oninput=function(){
+    let v=this.value.toLowerCase()
+    document.querySelectorAll(".currency-item").forEach(i=>{
+        i.style.display=i.innerText.toLowerCase().includes(v)?"block":"none"
+    })
+}
+
+/* INIT */
+loadRates()
+
+</script>
+
+</body>
+</html>
